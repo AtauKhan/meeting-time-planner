@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meeting Time Planner</title>
+<style>
+  :root { --bg:#ffffff; --ink:#17202a; --mute:#7a8693; --line:#e4e9ee; --work:#d8f3e4; --ok:#1f9d63; --night:#eef1f5; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:#f6f8fa; color:var(--ink); }
+  .wrap { max-width:1120px; margin:auto; padding:36px 20px; }
+  h1 { margin:0; font-size:2rem; } .mute { color:var(--mute); }
+  .bar { display:flex; gap:10px; flex-wrap:wrap; margin:20px 0; align-items:center; }
+  select, input { padding:9px 12px; border:1px solid var(--line); border-radius:8px; font-size:.95rem; background:#fff; }
+  button { padding:9px 14px; border:0; border-radius:8px; background:var(--ink); color:#fff; cursor:pointer; }
+  .card { background:var(--bg); border:1px solid var(--line); border-radius:14px; padding:16px; overflow-x:auto; }
+  .row { display:grid; grid-template-columns:170px repeat(24, minmax(30px, 1fr)) 28px; align-items:center; gap:2px; margin:4px 0; }
+  .name { font-weight:600; font-size:.92rem; } .name small { display:block; color:var(--mute); font-weight:400; }
+  .h { height:34px; border-radius:5px; display:grid; place-items:center; font-size:.72rem; background:var(--night); color:var(--mute); }
+  .h.w { background:var(--work); color:var(--ink); }
+  .h.best { outline:2px solid var(--ok); }
+  .h.now { box-shadow: inset 0 -3px 0 #e8590c; }
+  .x { cursor:pointer; color:var(--mute); text-align:center; }
+  .hint { margin-top:14px; font-size:.9rem; }
+  .hint b { color:var(--ok); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Meeting Time Planner</h1>
+  <div class="mute">Compare local times across cities and find the hours that fall inside everyone's working day (09:00–18:00).</div>
+  <div class="bar">
+    <select id="zone"></select><button id="add">Add city</button>
+    <label class="mute">Date <input id="date" type="date"></label>
+  </div>
+  <div class="card" id="grid"></div>
+  <div class="hint" id="hint"></div>
+</div>
+<script>
+const ZONES = { "Hong Kong": "Asia/Hong_Kong", "London": "Europe/London", "New York": "America/New_York", "Los Angeles": "America/Los_Angeles",
+  "Dubai": "Asia/Dubai", "Karachi": "Asia/Karachi", "Dhaka": "Asia/Dhaka", "Bangkok": "Asia/Bangkok", "Singapore": "Asia/Singapore", "Tokyo": "Asia/Tokyo",
+  "Sydney": "Australia/Sydney", "Berlin": "Europe/Berlin", "Paris": "Europe/Paris", "Toronto": "America/Toronto", "São Paulo": "America/Sao_Paulo",
+  "Johannesburg": "Africa/Johannesburg", "Mumbai": "Asia/Kolkata", "Shanghai": "Asia/Shanghai", "Jakarta": "Asia/Jakarta", "Mexico City": "America/Mexico_City" };
+let cities = JSON.parse(localStorage.getItem("planner.cities") || "null") || ["Hong Kong", "London", "New York"];
+const dateEl = document.getElementById('date'); dateEl.value = new Date().toISOString().slice(0, 10);
+document.getElementById('zone').innerHTML = Object.keys(ZONES).sort().map(z => `<option>${z}</option>`).join("");
+const hourIn = (utc, tz) => +new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", hourCycle: "h23" }).format(utc);
+const offset = (utc, tz) => new Intl.DateTimeFormat("en-GB", { timeZone: tz, timeZoneName: "shortOffset" }).formatToParts(utc).find(p => p.type === "timeZoneName").value;
+function render() {
+  localStorage.setItem("planner.cities", JSON.stringify(cities));
+  const base = cities[0] ? ZONES[cities[0]] : "UTC";
+  const [y, mo, d] = dateEl.value.split("-").map(Number);
+  // UTC instants for each hour of the first city's day
+  const ref = Date.UTC(y, mo - 1, d, 12);
+  const start = ref - hourIn(new Date(ref), base) * 3600e3;
+  const slots = [...Array(24)].map((_, i) => new Date(start + i * 3600e3));
+  const ok = slots.map(s => cities.every(c => { const h = hourIn(s, ZONES[c]); return h >= 9 && h < 18; }));
+  const nowH = new Date(); nowH.setMinutes(0, 0, 0);
+  document.getElementById('grid').innerHTML = cities.map((c, ci) => `<div class="row"><div class="name">${c}<small>${offset(slots[0], ZONES[c])}</small></div>${
+    slots.map((s, i) => { const h = hourIn(s, ZONES[c]); return `<div class="h ${h >= 9 && h < 18 ? "w" : ""} ${ok[i] ? "best" : ""} ${s.getTime() === nowH.getTime() ? "now" : ""}">${String(h).padStart(2, "0")}</div>`; }).join("")
+  }<div class="x" data-i="${ci}" title="Remove">✕</div></div>`).join("") || '<div class="mute">Add a city.</div>';
+  const good = slots.filter((_, i) => ok[i]).map(s => String(hourIn(s, base)).padStart(2, "0") + ":00");
+  document.getElementById('hint').innerHTML = cities.length < 2 ? "Add at least two cities." :
+    good.length ? `Hours that work for everyone (${cities[0]} time): <b>${good.join(", ")}</b>` : "No hour falls inside everyone's working day. Try fewer cities.";
+}
+document.getElementById('add').onclick = () => { const z = document.getElementById('zone').value; if (!cities.includes(z)) { cities.push(z); render(); } };
+document.getElementById('grid').onclick = e => { if (e.target.dataset.i) { cities.splice(+e.target.dataset.i, 1); render(); } };
+dateEl.onchange = render;
+render();
+</script>
+</body>
+</html>
