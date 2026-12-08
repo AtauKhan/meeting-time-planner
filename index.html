@@ -41,7 +41,7 @@ const ZONES = { "Hong Kong": "Asia/Hong_Kong", "London": "Europe/London", "New Y
   "Dubai": "Asia/Dubai", "Karachi": "Asia/Karachi", "Dhaka": "Asia/Dhaka", "Bangkok": "Asia/Bangkok", "Singapore": "Asia/Singapore", "Tokyo": "Asia/Tokyo",
   "Sydney": "Australia/Sydney", "Berlin": "Europe/Berlin", "Paris": "Europe/Paris", "Toronto": "America/Toronto", "São Paulo": "America/Sao_Paulo",
   "Johannesburg": "Africa/Johannesburg", "Mumbai": "Asia/Kolkata", "Shanghai": "Asia/Shanghai", "Jakarta": "Asia/Jakarta", "Mexico City": "America/Mexico_City" };
-let cities = JSON.parse(localStorage.getItem("planner.cities") || "null") || ["Hong Kong", "London", "New York"];
+let cities = JSON.parse(localStorage.getItem("planner.cities") || "null") || ["Hong Kong", "London", "Dubai"];
 const dateEl = document.getElementById('date'); dateEl.value = new Date().toISOString().slice(0, 10);
 document.getElementById('zone').innerHTML = Object.keys(ZONES).sort().map(z => `<option>${z}</option>`).join("");
 const hourIn = (utc, tz) => +new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", hourCycle: "h23" }).format(utc);
